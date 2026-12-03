@@ -15,6 +15,7 @@ Each list is an array of row objects with the same columns as the CSVs
 
 Set SSE_TOKEN to require header `Authorization: Bearer <token>` on /score and /demo.
 """
+import html
 import json
 import os
 from datetime import date
@@ -39,7 +40,7 @@ def alert_text(res, n=5):
         hq = f" · {r['hq']}" if r.get("hq") else ""
         lines.append(f"{r['rank']}. {r['company']}{seg}{hq} — exp. reply {100 * r['expected_reply_rate']:.0f}%")
         lines.append(f"   ↳ {r['why']}")
-    return "\n".join(lines)
+    return html.escape("\n".join(lines), quote=False)  # safe for Telegram parse_mode=HTML
 
 
 def respond(res, top):

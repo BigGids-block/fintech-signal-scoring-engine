@@ -261,7 +261,8 @@
         "chatId": "PASTE_YOUR_TELEGRAM_CHAT_ID",
         "text": "={{ $json.alert_text }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "34b67648-b338-43b1-8b92-b7c8ad87b294",

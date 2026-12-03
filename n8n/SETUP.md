@@ -78,4 +78,6 @@ Then, in both HTTP Request nodes, add the header `Authorization: Bearer pick-a-l
 | n8n says `ENOTFOUND signal-engine` | Step 3 wasn't done for the right container. Run `docker network inspect gtm` and check n8n is listed |
 | `400 'history' is required` | A tab name doesn't match, or the tab is empty |
 | `400 bad input` | A date isn't in YYYY-MM-DD format, or `replied` isn't 0/1 |
-| Telegram error | The bot can't message you until you've sent it a message first |
+| Telegram `Forbidden: bot can't send messages to the bot` | The chat ID is the bot's own ID (the number at the start of its token). Use **your** ID from @userinfobot |
+| Telegram `Forbidden: bot was blocked` / no message | Send your bot any message first, so it's allowed to message you |
+| Telegram `can't parse entities` | Set the Telegram node's Parse Mode to HTML (the included workflows already do) |
