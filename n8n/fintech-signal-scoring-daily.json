@@ -1,0 +1,400 @@
+{
+  "name": "Fintech Signal Scoring \u2014 daily",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "253c2074-afa2-4d9e-9cda-eac6818b5dcf",
+      "name": "Every morning 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "accounts",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d3ede923-4fa9-463f-ad75-e1c59b271f3e",
+      "name": "Read accounts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "signals",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "904c40d3-f536-4b06-be76-63e9feacb134",
+      "name": "Read signals",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "outreach_history",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "f7bd1101-10b6-493d-b0c7-40188f1f922a",
+      "name": "Read outreach history",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bundle the three sheets into one request for the scoring engine\nconst rows = (n) => $(n).all().map(i => i.json);\nreturn [{ json: {\n  accounts: rows('Read accounts'),\n  signals: rows('Read signals'),\n  history: rows('Read outreach history'),\n  as_of: new Date().toISOString().slice(0, 10),\n  method: 'logistic',\n  top: 100,\n} }];"
+      },
+      "id": "18a11803-46fc-4570-8ad5-cf3b444f683f",
+      "name": "Build payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://signal-engine:8088/score",
+        "options": {
+          "timeout": 120000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "8666dfc7-52d7-40d9-838e-86c310f7c86d",
+      "name": "Score accounts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ranked",
+          "mode": "name"
+        },
+        "clear": "wholeSheet",
+        "keepFirstRow": true
+      },
+      "id": "c2f36f0b-2944-426c-97dc-4a97b50da082",
+      "name": "Clear ranked tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1340,
+        180
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the engine's ranked list into one n8n item per account\nreturn $('Score accounts').first().json.ranked.map(r => ({ json: {\n  rank: r.rank, company: r.company, segment: r.segment, hq: r.hq, tier: r.tier,\n  priority_score: r.priority_score, expected_reply_rate: r.expected_reply_rate, why: r.why,\n  scored_on: $('Score accounts').first().json.summary.as_of,\n} }));"
+      },
+      "id": "91f4e4da-0c40-4a7a-beb0-dda534df2ba0",
+      "name": "One row per account",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        180
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ranked",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "782edf6a-1670-435c-8e07-2bdf0d6bcd36",
+      "name": "Write ranked tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1780,
+        180
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "41821eca-53d9-439e-8456-df96f5e719a4",
+              "leftValue": "={{ $json.tier_a.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ced4d34a-093c-4527-a475-42bc5c97b768",
+      "name": "Any Tier A?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PASTE_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.alert_text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "34b67648-b338-43b1-8b92-b7c8ad87b294",
+      "name": "Telegram: hot accounts",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1560,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning 8am": {
+      "main": [
+        [
+          {
+            "node": "Read accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read accounts": {
+      "main": [
+        [
+          {
+            "node": "Read signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read signals": {
+      "main": [
+        [
+          {
+            "node": "Read outreach history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read outreach history": {
+      "main": [
+        [
+          {
+            "node": "Build payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build payload": {
+      "main": [
+        [
+          {
+            "node": "Score accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear ranked tab": {
+      "main": [
+        [
+          {
+            "node": "One row per account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per account": {
+      "main": [
+        [
+          {
+            "node": "Write ranked tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score accounts": {
+      "main": [
+        [
+          {
+            "node": "Clear ranked tab",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Any Tier A?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Tier A?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: hot accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

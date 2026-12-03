@@ -1,0 +1,8 @@
+signal_type,sends_with_signal,replies,raw_reply_rate,smoothed_reply_rate,lift_vs_baseline,weight_ln_lift,half_life_days,low_sample
+website_visit_pricing,153,21,0.1373,0.1386,3.718,1.3132,7,False
+market_expansion,468,56,0.1197,0.1228,3.295,1.1924,45,False
+licence_granted,341,39,0.1144,0.1042,2.795,1.0279,60,False
+funding_round,582,65,0.1117,0.0841,2.255,0.8131,90,False
+hiring_compliance_ops,1170,108,0.0923,0.0832,2.232,0.8028,30,False
+tech_stack_change,650,47,0.0723,0.0477,1.279,0.2463,60,False
+website_visit_other,382,28,0.0733,0.0453,1.214,0.1938,7,False
